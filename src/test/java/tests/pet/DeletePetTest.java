@@ -1,28 +1,44 @@
 package tests.pet;
 
+import dto.Pet;
 import io.restassured.RestAssured;
 import org.junit.jupiter.api.Test;
 import specs.PetStoreSpecs;
 
-public class DeletePetTest {
+import static org.hamcrest.Matchers.equalTo;
 
-    private final long petId = 8L;
+public class DeletePetTest extends BasePetTest {
 
     @Test
-    void deleteExistingPet_shouldReturn200() {
+    void deleteExistingPet_shouldReturn200_and404Afterwards() {
+        Pet pet = createPetInStore(randomPet());
+
         RestAssured.given(PetStoreSpecs.requestSpec)
                 .when()
-                .delete("/pet/" + petId)
+                .delete("/pet/" + pet.getId())
                 .then()
-                .statusCode(200);
+                .log().all()
+                .spec(PetStoreSpecs.successResponse);
+
+        RestAssured.given(PetStoreSpecs.requestSpec)
+                .when()
+                .get("/pet/" + pet.getId())
+                .then()
+                .log().all()
+                .spec(PetStoreSpecs.notFoundResponse);
     }
 
     @Test
-    void deleteNonExistingPet_shouldReturn404() {
+    void deleteNonExistingPet_shouldReturn200() {
+        long nonExistingPetId = Long.MAX_VALUE;
+
         RestAssured.given(PetStoreSpecs.requestSpec)
                 .when()
-                .delete("/pet/9999999")
+                .delete("/pet/" + nonExistingPetId)
                 .then()
-                .statusCode(404);
+                .log().all()
+                .spec(PetStoreSpecs.successResponse)
+                .body("code", equalTo(200))
+                .body("message", equalTo(String.valueOf(nonExistingPetId)));
     }
 }

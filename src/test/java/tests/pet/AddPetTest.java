@@ -1,43 +1,32 @@
 package tests.pet;
 
-import dto.*;
+import dto.Pet;
 import io.restassured.RestAssured;
 import org.junit.jupiter.api.Test;
 import specs.PetStoreSpecs;
 
-import java.util.List;
+import static org.assertj.core.api.Assertions.assertThat;
 
-import static org.hamcrest.Matchers.*;
-
-public class AddPetTest {
+public class AddPetTest extends BasePetTest {
 
     @Test
     void addPet_shouldReturn200_andSameData() {
-        Pet newPet = Pet.builder()
-                .id(8L)
-                .category(Category.builder()
-                        .id(8L)
-                        .name("string")
-                        .build())
-                .name("doggie")
-                .photoUrls(List.of("string"))
-                .tags(List.of(Tag.builder()
-                        .id(8L)
-                        .name("string")
-                        .build()))
-                .status("available")
-                .build();
+        Pet newPet = randomPet();
 
-        RestAssured.given(PetStoreSpecs.requestSpec)
-                .log().all() // логируем запрос
+        Pet createdPet = RestAssured.given(PetStoreSpecs.requestSpec)
+                .log().all()
                 .body(newPet)
                 .when()
                 .post("/pet")
                 .then()
-                .log().all() // логируем ответ
-                .statusCode(200)
-                .body("name", equalTo("doggie"))
-                .body("status", equalTo("available"))
-                .body("category.name", equalTo("string"));
+                .log().all()
+                .spec(PetStoreSpecs.successResponse)
+                .extract()
+                .as(Pet.class);
+
+        assertThat(createdPet).usingRecursiveComparison()
+                .isEqualTo(newPet);
+
+        deletePetIfExists(createdPet.getId());
     }
 }

@@ -1,37 +1,42 @@
 package tests.pet;
 
+import dto.Pet;
 import io.restassured.RestAssured;
 import org.junit.jupiter.api.Test;
 import specs.PetStoreSpecs;
 
-import static org.hamcrest.Matchers.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
-public class GetPetTest {
-
-    private final long petId = 8L;
+public class GetPetTest extends BasePetTest {
 
     @Test
-    void getExistingPet_shouldReturn200() {
-        RestAssured.given(PetStoreSpecs.requestSpec)
+    void getExistingPet_shouldReturnSameData() {
+        Pet pet = createPetInStore(randomPet());
+
+        Pet actualPet = RestAssured.given(PetStoreSpecs.requestSpec)
                 .when()
-                .get("/pet/" + petId)
+                .get("/pet/" + pet.getId())
                 .then()
-                .spec(PetStoreSpecs.responseSpec)
-                .statusCode(200)
-                .body("id", equalTo((int) petId))
-                .body("name", notNullValue());
+                .log().all()
+                .spec(PetStoreSpecs.successResponse)
+                .extract()
+                .as(Pet.class);
+
+        assertThat(actualPet).usingRecursiveComparison()
+                .isEqualTo(pet);
+
+        deletePetIfExists(pet.getId());
     }
 
     @Test
-    void getNonExistingPet_shouldReturnError() {
-        long nonExistingPetId = 999999999L;
+    void getNonExistingPet_shouldReturn404() {
+        long nonExistingPetId = Long.MAX_VALUE;
 
         RestAssured.given(PetStoreSpecs.requestSpec)
                 .when()
                 .get("/pet/" + nonExistingPetId)
                 .then()
                 .log().all()
-                .statusCode(anyOf(is(404), is(200)))
-                .body("message", anyOf(equalTo("Pet not found"), nullValue()));
+                .spec(PetStoreSpecs.notFoundResponse);
     }
 }
